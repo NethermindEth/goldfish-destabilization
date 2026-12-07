@@ -178,6 +178,25 @@ moved back. The only cost is with 2 nodes online cut 1 against 1: the nodes agre
 heal instead of 0 or 3 in 69 of 128 pairs, and as fast as under the spec in the others. With 3 or
 more online the two versions recover in the same slot in every pair.
 
+
+**An adversary that holds a node on an abandoned branch** (`anchor_adv_sweep.py`, on Jed: 2 to 6 of 8
+nodes online, the rest asleep; every split cut for 4, 8 or 16 slots from slot 24; f = 8 to 28 adversary
+validators; 16 schedules; 3456 pairs, 1679 of them forming conflicting anchors at the heal;
+`data/sweeps/anchor_adv.json`). `anchor_stuck_sweep.py` found that the confirmed anchor is rescued by
+the block the two sides share: after the heal both sides confirm it, so `sticky` moves forward on every
+node. This sweep removes that rescue with a minority of f validators, on no node, that votes for an
+unreleased block in every slot from the heal on. Those votes count as voters but support no block, so
+the shared block no longer holds a strict majority of the voters and no online node confirms it;
+`sticky` never advances past each side's own branch, and the unlock rule cannot move it back, because
+that needs half of all n validators and fewer than half are even online. The two sides then keep their
+own branches for good. The break is exact at `online honest <= f`: in all 360 pairs that meet it the
+change leaves the online nodes on conflicting heads and they never agree, while the spec always brings
+them back to one head within a few slots of the heal; in all 1319 pairs with more online honest than
+adversary neither version splits. No run where the change splits has the spec splitting too. The
+regime is a strong one, since `online honest <= f` means the adversary is at least half of the awake
+validators, past the honest majority of the awake that the available chain assumes; but within it the
+confirmed anchor turns a fault the spec recovers from into a permanent split of the honest nodes, so it
+is not a safe change to adopt as it stands.
 **First results.** In every partition and sleep scenario the available chain does exactly what it
 does in the live model with the FG running: the same reorgs, the same orphaned confirmed blocks,
 the same time to agree after the heal. Finality never changed the outcome of a partition. A 50/50
@@ -200,6 +219,7 @@ orphaned at the wake.
 | `strict_unlock_sweep.py` | The timed fault, honest and with a minority, with a lock that moves back only against a strict majority -> `data/sweeps/strict_unlock.json` |
 | `confirmed_anchor_sweep.py` | The timed fault and the faults on a group when a node with no live lock falls back to its last confirmed block -> `data/sweeps/confirmed_anchor.json` |
 | `anchor_stuck_sweep.py` | Partitions with fewer than half of the validators online, under the spec and with the confirmed anchor -> `data/sweeps/anchor_stuck.json` |
+| `anchor_adv_sweep.py` | A minority that stops the shared block from reconfirming after a cut, holding the confirmed anchor on an abandoned branch -> `data/sweeps/anchor_adv.json` |
 | `jed.sbatch` | Runs one sweep on a node of the Jed cluster: `sbatch jed.sbatch adv_sweep.py --seeds 4` |
 | `build_explorer.sh`, `explorer_meta.json` | The explorer page, with an About card per tab |
 | `data/runs/` | The runs of the explorer tabs |
