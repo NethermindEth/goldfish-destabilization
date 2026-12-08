@@ -45,12 +45,30 @@ proposal. With 4 of 8 online the FG stalls at slot 38 and the rule of the availa
 exactly: a run of r >= k slots loses every block confirmed after slot 38 (up to 53), a shorter one
 loses nothing. No two nodes ever finalize conflicting blocks.
 
+**The timed fault with a Byzantine minority, FG running** (`minority_sweep.py`, on Jed: f = 0, 8, 16
+of 64 validators; honest participation 48, 44, 42 and 40 of 64, the rest asleep from slot 40; A and B
+the two halves of the online nodes, differing by d validators; k = 4; runs of 3 to 5 slots; 64
+schedules; 10752 runs; `data/sweeps/minority.json`). The minority votes every slot for a block it
+never releases and fills its proposer slots with B's block, sent to B only while the fault lasts, as
+in `../goldilocks-ac/timed_adv_sweep.py`; with the attestations also withheld from A, the same runs
+are repeated. The FG quorum is 43 of 64, so 48 and 44 online are above it and 42 and 40 below. The
+outcome is the 2/3 threshold of the honest fault, and the minority does not move it. With 48 online
+no confirmed block is lost in any run. With 44 online a run loses at most one block, the tip that was
+confirmed but not yet justified when the fault began, in 63 of 566 runs with r >= k. With 42 or 40
+online the FG stalls at slot 38 and every r >= k run loses the whole chain confirmed since the stall,
+up to 110 blocks; r < k loses nothing. Withholding the attestations from A as well changes 12 of 3954
+run-pairs, all at 44 online with f = 16: above the quorum the remaining attestations still finalize,
+below it the FG has already stalled. No two nodes ever finalize conflicting blocks. So f Byzantine
+validators change how many blocks are lost but not whether the attack works; participation alone
+decides that.
+
 | File | Contents |
 |---|---|
 | `model.py` | The protocol, under the spec's figure names |
 | `sim.py` | The driver of `../goldilocks/sim.py`; receipt handlers can send (forwarding, early votes) |
 | `partition_run.py`, `scenarios.py` | The CLI and the named scenarios of `../goldilocks`, on this model |
 | `timed_sweep.py` | The blocks-only fault timed on k slots proposed by one half, with the FG running -> `data/sweeps/timed.json` |
+| `minority_sweep.py` | The timed fault with a withholding minority at participation around 2/3, attestations flowing or withheld -> `data/sweeps/minority.json` |
 | `timeout_sweep.py` | How fast finality returns after a cut, against the FG timeout delay δ_t |
 | `build_explorer.sh`, `explorer_meta.json` | The explorer page of the live spec, with an About card per tab |
 | `data/runs/` | The runs of the explorer tabs |
