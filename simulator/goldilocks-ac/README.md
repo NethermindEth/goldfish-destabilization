@@ -147,6 +147,28 @@ branch. The unlock rule only decides when B gives up the old chain, not whether 
 loses the chain is that every lock expires without a confirmation, and the head walk then starts
 from the last finalized block.
 
+**A minority that votes twice per slot** (`equiv_sweep.py`, on Jed: f = 0 to 16 of 64 validators,
+every split of the 8 online honest nodes, k = 4, 64 schedules; `data/sweeps/equiv_none.json`,
+`equiv_partition.json`, `equiv_blocks.json`, `equiv_blocks_propose.json`). From slot 48 on, each of
+the f validators sends two votes per slot to every node, one for the head of A and one for the head
+of B, so every honest node counts all f as equivocators in every run. Under synchrony alone (320
+runs) nothing is lost. With a partition of 1 to 6 slots between A and B
+(11200 runs) no block confirmed before the cut is lost at any f; only blocks a side confirmed during
+the cut are dropped, at most 5, and every node agrees within 3 slots of the heal, as without the
+minority. With the timed blocks-only fault of 1 to 6 slots (7878 runs with f > 0 and a run found,
+per variant) no confirmed block is lost in any run, with the adversary's proposer slots empty or
+filled for B. That includes the 1136 runs with r >= k and the two honest sides within f of each
+other, all of which lose the chain when the minority votes for blocks it never releases, and it
+includes the even splits: 28 against 28 with f = 8 survives a 6-slot fault. Equivocating is
+therefore weaker than withholding, and it does not shorten the fault below k slots. The head walk
+is why. A's locks still expire after k slots and its walk still starts from the fork-choice root,
+but the walk counts an equivocator for every block, so each block of A's chain scores |A| + f, a
+strict majority of the 64 voters whenever the withheld-vote attack would have worked, and A's head
+stays where it was. A confirms nothing during the fault, since the confirmation count leaves
+equivocators out, and it confirms the whole chain again within two slots of the end of the fault. Equivocators
+also oppose every lock in the unlock rule, but f < n/2 of them move no lock by themselves, and A
+never votes against B's chain.
+
 **First results.** In every partition and sleep scenario the available chain does exactly what it
 does in the live model with the FG running: the same reorgs, the same orphaned confirmed blocks,
 the same time to agree after the heal. Finality never changed the outcome of a partition. A 50/50
@@ -167,6 +189,7 @@ orphaned at the wake.
 | `timed_adv_sweep.py` | The timed fault with a minority voting for withheld blocks, with its proposer slots empty or filled for B -> `data/sweeps/timed_adv.json`, `timed_adv_propose.json` |
 | `lock_check.py` | Checks each step of why the timed fault needs k slots: lock expiry, no confirmation, the proposal on the root, B's locks moving back -> `data/sweeps/lock_check.json` |
 | `strict_unlock_sweep.py` | The timed fault, honest and with a minority, with a lock that moves back only against a strict majority -> `data/sweeps/strict_unlock.json` |
+| `equiv_sweep.py` | A minority that votes twice per slot, under synchrony, with a partition and with the timed fault -> `data/sweeps/equiv_none.json`, `equiv_partition.json`, `equiv_blocks.json`, `equiv_blocks_propose.json` |
 | `jed.sbatch` | Runs one sweep on a node of the Jed cluster: `sbatch jed.sbatch adv_sweep.py --seeds 4` |
 | `build_explorer.sh`, `explorer_meta.json` | The explorer page, with an About card per tab |
 | `data/runs/` | The runs of the explorer tabs |
