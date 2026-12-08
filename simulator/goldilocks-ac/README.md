@@ -75,6 +75,19 @@ with f = 12, or 18 against 30 with f = 16. The fault still has to last 5 slots o
 for the locks of the cut-off side to expire, and a run loses the chain in at most 2 of the 4
 proposer schedules.
 
+**A graded block delay into a group** (`attack_sweep.py --family delay`, on Jed: blocks into a group
+of 1 to 4 of the online nodes delayed by 0.6 to 6 s on top of the latency, for a window of 8 slots,
+8, 6 or 4 nodes online, 8 schedules; 3520 runs; `data/sweeps/attack_delay.json`). A delay, unlike a
+withholding, still delivers the block, so the group sees it a little late and keeps voting for it.
+No confirmed block is lost for a group of any size at a delay up to about half a slot, nor for any
+group that is not exactly half of the online nodes; the worst effect is a one-block reorg. The one
+exception is a delay of close to a full slot into exactly half of the online nodes: 4.5 s with 6
+online, 6 s with 8 online. The delayed block then misses the vote and the confirmation count of its
+own slot, so for that group the slot looks block-less, and sustained over the window this is the
+blocks-only timed fault of `timed_sweep.py`. It loses the whole unfinalized chain in 19 of the 3520
+runs, all at exactly half the online stake and the longest delays, and only for the schedules that
+give the other half k consecutive proposers, as the timed fault needs.
+
 **The lock window sets how long the fault must last** (`window_sweep.py`, on Jed: the blocks-only
 fault into exactly half of the online nodes, no adversary, lock windows k = 2, 3, 4, 6 and 8, faults
 of 1 to 30 slots, 32 proposer schedules; `data/sweeps/window_long.json`). The shortest fault that
@@ -184,6 +197,7 @@ orphaned at the wake.
 | `partition_run.py`, `scenarios.py` | One run and the named partition and sleep scenarios |
 | `attack_sweep.py` | Network faults against participation, what is lost before and during each fault: on every link (`data/sweeps/attack.json`), on a group (`attack_asym.json`), blocks withheld from a group (`attack_blocks.json`) |
 | `adv_sweep.py` | A minority voting for blocks it never releases, alone and with the blocks-only fault -> `data/sweeps/adv_withheld.json` |
+| `attack_sweep.py --family delay` | A graded block delay into a group, over delay length and split -> `data/sweeps/attack_delay.json` |
 | `window_sweep.py` | The blocks-only fault into half of the online nodes under lock windows k = 2 to 8 -> `data/sweeps/window.json`, `window_long.json` |
 | `timed_sweep.py` | The blocks-only fault timed on a run of r slots without a proposer of the cut-off half -> `data/sweeps/timed.json` |
 | `timed_adv_sweep.py` | The timed fault with a minority voting for withheld blocks, with its proposer slots empty or filled for B -> `data/sweeps/timed_adv.json`, `timed_adv_propose.json` |

@@ -9,6 +9,11 @@ the rest is online when the fault hits at slot 48 (+ an offset of 0–3 Δ into 
   vote_lag    every vote gets `extra` ms on top of its delay for 8 slots (synchrony holds while
               latency + extra <= Δ)
 
+and, with --family delay, a graded delay of the blocks into a target group A (the first k online
+nodes), for a window of 8 slots, swept over the delay length `extra` and the split k:
+
+  blocks_lag  every block into A gets `extra` ms on top of its delay; votes flow normally
+
 and, with --family asym, faults that treat a target group A (the first k online nodes) apart from
 the rest, for D slots:
 
@@ -57,6 +62,9 @@ def run(job):
     if kind == "vote_lag":
         b = a + 8 * sm
         rules = [Rule(a, b, everyone, everyone, votes, extra)]
+    elif kind == "blocks_lag":
+        b = a + 8 * sm
+        rules = [Rule(a, b, rest, A, blocks, extra)]
     elif kind in ("split", "eclipse_in", "votes_in", "votes_late", "blocks_in"):
         b = a + round(D * sm)
         rules = {"split": [Rule(a, b, A, rest, None, None), Rule(a, b, rest, A, None, None)],
@@ -131,6 +139,22 @@ def asym_jobs(seeds, quick):
     return out
 
 
+def delay_jobs(seeds, quick):
+    """blocks_lag: the blocks into A delayed by `extra` ms for 8 slots, over split and delay length."""
+    extras = [1000, 1600, 3000] if quick else [600, 1000, 1200, 1300, 1400, 1600, 2000, 2800, 4500, 6000]
+    awakes = [8, 4] if quick else [8, 6, 4]
+    out = []
+    for seed in range(seeds):
+        for awake in awakes:
+            for k in (1, 2, 3, 4):
+                if k >= awake:
+                    continue
+                for extra in extras:
+                    for off in ([0] if quick else [0, 1, 2, 3]):
+                        out.append(("blocks_lag", 8, off, awake, extra, seed, k))
+    return out
+
+
 def blocks_jobs(seeds, quick):
     """blocks_in at longer durations: the group alone, half and all but one of the online nodes."""
     out = []
@@ -145,14 +169,15 @@ def blocks_jobs(seeds, quick):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--family", choices=["sym", "asym", "blocks"], default="sym")
+    p.add_argument("--family", choices=["sym", "asym", "blocks", "delay"], default="sym")
     p.add_argument("--out", default=None, help="default data/sweeps/attack.json or attack_asym.json")
     p.add_argument("--seeds", type=int, default=3)
     p.add_argument("--quick", action="store_true")
     args = p.parse_args()
     args.out = args.out or {"sym": "data/sweeps/attack.json", "asym": "data/sweeps/attack_asym.json",
-                            "blocks": "data/sweeps/attack_blocks.json"}[args.family]
-    js = {"sym": jobs, "asym": asym_jobs, "blocks": blocks_jobs}[args.family](args.seeds, args.quick)
+                            "blocks": "data/sweeps/attack_blocks.json",
+                            "delay": "data/sweeps/attack_delay.json"}[args.family]
+    js = {"sym": jobs, "asym": asym_jobs, "blocks": blocks_jobs, "delay": delay_jobs}[args.family](args.seeds, args.quick)
     with ProcessPoolExecutor(max_tasks_per_child=1) as ex:
         rows = list(ex.map(run, js, chunksize=1))
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
